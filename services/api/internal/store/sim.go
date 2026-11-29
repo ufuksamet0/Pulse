@@ -84,6 +84,7 @@ type FillRec struct {
 // SimStore holds simulations, datasets, events and policies.
 type SimStore struct {
 	Mu       sync.RWMutex
+	Models   map[string]*Model
 	Strategies map[string]*Strategy
 	Backtests  map[string]*Backtest
 	Checkpoints map[string]*Checkpoint
@@ -98,7 +99,7 @@ func NewSimStore() *SimStore {
 	return &SimStore{Sims: map[string]*Sim{}, Datasets: map[string]*Dataset{},
 		Events: map[string][]MarketEvent{}, Policies: map[string]*RiskPolicy{},
 		Strategies: map[string]*Strategy{}, Backtests: map[string]*Backtest{},
-		Checkpoints: map[string]*Checkpoint{}}
+		Checkpoints: map[string]*Checkpoint{}, Models: map[string]*Model{}}
 }
 
 // FeedEvent is one sequenced streaming fact (fills, cancels, control).
@@ -124,6 +125,7 @@ type Backtest struct {
 	ID           string  `json:"id"`
 	DatasetID    string  `json:"dataset_id"`
 	StrategyID   string  `json:"strategy_id"`
+	ModelID      string  `json:"model_id"`
 	SimID        string  `json:"sim_id"`
 	Seed         int64   `json:"seed"`
 	Cash         int64   `json:"cash"`
@@ -155,4 +157,17 @@ type Checkpoint struct {
 func (s *Sim) EmitFeed(typ, payload string, at int64) {
 	s.FeedSeq++
 	s.Feed = append(s.Feed, FeedEvent{Seq: s.FeedSeq, Type: typ, Payload: payload, At: at})
+}
+
+// Model is a registry entry: revision, checksum, modality, license, VRAM.
+type Model struct {
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	Modality  string    `json:"modality"`
+	License   string    `json:"license"`
+	VramMB    int64     `json:"vram_mb"`
+	Status    string    `json:"status"`
+	Source    string    `json:"source"`
+	Checksum  string    `json:"checksum"`
+	CreatedAt time.Time `json:"created_at"`
 }

@@ -99,12 +99,22 @@ func (s *Syncer) Backtest(ctx context.Context, b *Backtest) {
 	if s == nil || s.Pool == nil {
 		return
 	}
-	_, _ = s.Pool.Exec(ctx, `INSERT INTO backtests(id,dataset_id,strategy_id,sim_id,seed,cash,fee_bps,latency_events,slippage_bps,status,failure,sharpe,drawdown,turnover,fees,baseline_pnl,strategy_pnl,created_at)
-		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+	_, _ = s.Pool.Exec(ctx, `INSERT INTO backtests(id,dataset_id,strategy_id,model_id,sim_id,seed,cash,fee_bps,latency_events,slippage_bps,status,failure,sharpe,drawdown,turnover,fees,baseline_pnl,strategy_pnl,created_at)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19)
 		ON CONFLICT (id) DO UPDATE SET status=$10, failure=$11, sharpe=$12, drawdown=$13, turnover=$14,
 		fees=$15, baseline_pnl=$16, strategy_pnl=$17`,
-		b.ID, b.DatasetID, b.StrategyID, b.SimID, b.Seed, b.Cash, b.FeeBps, b.Latency, b.SlippageBps,
+		b.ID, b.DatasetID, b.StrategyID, b.ModelID, b.SimID, b.Seed, b.Cash, b.FeeBps, b.Latency, b.SlippageBps,
 		b.Status, b.Failure, b.Sharpe, b.Drawdown, b.Turnover, b.Fees, b.BaselinePnl, b.StrategyPnl, b.CreatedAt)
+}
+
+func (s *Syncer) Model(ctx context.Context, m *Model) {
+	if s == nil || s.Pool == nil {
+		return
+	}
+	_, _ = s.Pool.Exec(ctx, `INSERT INTO models(id,name,modality,license,vram_mb,status,source,checksum,created_at)
+		VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
+		ON CONFLICT (id) DO UPDATE SET status=$6, source=$7, checksum=$8`,
+		m.ID, m.Name, m.Modality, m.License, m.VramMB, m.Status, m.Source, m.Checksum, m.CreatedAt)
 }
 
 func (s *Syncer) Checkpoint(ctx context.Context, c *Checkpoint) {
@@ -402,13 +412,13 @@ func loadAux(ctx context.Context, pool *pgxpool.Pool, mem *SimStore) error {
 		mem.Strategies[st.ID] = &st
 	}
 	srows.Close()
-	brows, err := pool.Query(ctx, `SELECT id,dataset_id,strategy_id,sim_id,seed,cash,fee_bps,latency_events,slippage_bps,status,failure,sharpe,drawdown,turnover,fees,baseline_pnl,strategy_pnl,created_at FROM backtests`)
+	brows, err := pool.Query(ctx, `SELECT id,dataset_id,strategy_id,COALESCE(model_id,'') AS model_id,sim_id,seed,cash,fee_bps,latency_events,slippage_bps,status,failure,sharpe,drawdown,turnover,fees,baseline_pnl,strategy_pnl,created_at FROM backtests`)
 	if err != nil {
 		return err
 	}
 	for brows.Next() {
 		var b Backtest
-		if err := brows.Scan(&b.ID, &b.DatasetID, &b.StrategyID, &b.SimID, &b.Seed, &b.Cash, &b.FeeBps,
+		if err := brows.Scan(&b.ID, &b.DatasetID, &b.StrategyID, &b.ModelID, &b.SimID, &b.Seed, &b.Cash, &b.FeeBps,
 			&b.Latency, &b.SlippageBps, &b.Status, &b.Failure, &b.Sharpe, &b.Drawdown, &b.Turnover,
 			&b.Fees, &b.BaselinePnl, &b.StrategyPnl, &b.CreatedAt); err != nil {
 			brows.Close()
@@ -417,6 +427,19 @@ func loadAux(ctx context.Context, pool *pgxpool.Pool, mem *SimStore) error {
 		mem.Backtests[b.ID] = &b
 	}
 	brows.Close()
+	mrows, err := pool.Query(ctx, `SELECT id,name,modality,license,vram_mb,status,source,checksum,created_at FROM models`)
+	if err != nil {
+		return err
+	}
+	for mrows.Next() {
+		var mo Model
+		if err := mrows.Scan(&mo.ID, &mo.Name, &mo.Modality, &mo.License, &mo.VramMB, &mo.Status, &mo.Source, &mo.Checksum, &mo.CreatedAt); err != nil {
+			mrows.Close()
+			return err
+		}
+		mem.Models[mo.ID] = &mo
+	}
+	mrows.Close()
 	crows, err := pool.Query(ctx, `SELECT id,sim_id,clock,hash,fills,created_at FROM checkpoints`)
 	if err != nil {
 		return err

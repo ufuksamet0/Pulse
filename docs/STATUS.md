@@ -2,7 +2,14 @@
 
 > Sequential rule: 01-NexusAI … 06-OmniStudio RELEASED v0.6.0. 07-Pulse **ACTIVE**. 08-Synapse..10-Aegis BLOCKED until 07 sign-off.
 
-## Current phase: Phase 4 CLOSED (2026-11-29) — properties, roles, PG durability
+## Current phase: Phase 5 CLOSED (2026-11-29) — secrets, backup, models registry, hardening
+
+- Secrets: hashed, names-only listing, no echo in errors (`TestSecretsNeverLeak`).
+- Backup: per-table COPY + manifest + row-count restore verification in scratch DB (`BACKUP_OK`, 14 tables).
+- Fixed live: pg_dump version skew → COPY-based backup; manifest self-inclusion; model registry was entirely missing (no routes, no store) → CRUD + allowlisted install with real TLS-download test; duplicate nav items.
+- Keys list JSON tags fixed (Go field names leaked).
+- 6/6 pages with data screenshots; a11y 0 issues (terminal's only flag = chart lib logo table, documented).
+- Full suite green + PG restart test green.
 
 - Property tests: 30-seed conservation/FIFO + stop determinism (engine); 200-fill journal-balance + cash/position conservation (ledger).
 - Roles matrix: manage-only (datasets/policies/keys) vs member-write vs viewer-read, revoke + last-key-409.

@@ -31,6 +31,7 @@ func TestRolesMatrix(t *testing.T) {
 	}{
 		{"POST", "/datasets", `{"name":"x","csv":"ts,symbol,price_ticks,qty_lots\n0,A,1,1"}`},
 		{"POST", "/risk/policies", `{"sim_id":"x"}`},
+		{"POST", "/models", `{"name":"m","modality":"synthetic"}`},
 	} {
 		if w := c.h(tc.method, tc.path, tc.body, member); w.Code != 403 {
 			t.Fatalf("member %s %s: %d", tc.method, tc.path, w.Code)
@@ -52,7 +53,7 @@ func TestRolesMatrix(t *testing.T) {
 	}
 	// viewer: read-only everywhere
 	for _, path := range []string{"/datasets", "/simulations", "/sim/orders?sim_id=" + sim,
-		"/ledger?sim_id=" + sim, "/portfolio?sim_id=" + sim, "/strategies",
+		"/ledger?sim_id=" + sim, "/portfolio?sim_id=" + sim, "/strategies", "/models",
 		"/market/events?dataset_id=x", "/stream/snapshot?sim_id=" + sim} {
 		if w := c.h("GET", path, ``, viewer); w.Code != 200 && w.Code != 404 {
 			t.Fatalf("viewer GET %s: %d", path, w.Code)
@@ -62,6 +63,9 @@ func TestRolesMatrix(t *testing.T) {
 		t.Fatalf("viewer order: %d", w.Code)
 	}
 	if w := c.h("POST", "/backtests", `{}`, viewer); w.Code != 403 {
+		t.Fatalf("viewer backtest 2: %d", w.Code)
+	}
+	if w := c.h("GET", "/models", ``, viewer); w.Code != 200 {
 		t.Fatalf("viewer backtest: %d", w.Code)
 	}
 	// revoke flow: viewer revoked → 401; last key protected.

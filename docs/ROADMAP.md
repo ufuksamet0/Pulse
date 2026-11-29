@@ -4,5 +4,5 @@
 - [x] Phase 2 (2026-11-29): integer matching engine + risk + ledger + replay hash, demo DEMO_OK, console UI (3 pages) + 3 screenshots + CORS.
 - [x] Phase 3 (2026-11-29): strategies (no-future-data), backtests + metrics, WS streaming + snapshot, checkpoints, contracts, +2 UI pages.
 - [x] Phase 4 (2026-11-29): property tests, roles matrix, PG write-through + restart durability (composite keys, self-trade parity).
-- [ ] Phase 5 a11y, perf, security, backup/recovery, hardening.
+- [x] Phase 5 (2026-11-29): secrets, COPY-based backup + verified restore, model registry + allowlisted install, +models UI, compose.
 - [ ] Phase 6 benchmark, docs, screenshots, demo, release v0.6.0.

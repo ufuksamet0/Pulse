@@ -70,6 +70,7 @@ func (s *Server) handleCreateBacktest(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		DatasetID   string `json:"dataset_id"`
 		StrategyID  string `json:"strategy_id"`
+		ModelID     string `json:"model_id"`
 		Cash        int64  `json:"cash"`
 		Seed        int64  `json:"seed"`
 		FeeBps      int64  `json:"fee_bps"`
@@ -102,9 +103,21 @@ func (s *Server) handleCreateBacktest(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, c, 404, "Not Found", "strategy")
 		return
 	}
+	var modelLicense string
+	if in.ModelID != "" {
+		m, ok := s.Sims.Models[in.ModelID]
+		if !ok {
+			writeProblem(w, c, 404, "Not Found", "model")
+			return
+		}
+		modelLicense = m.License
+	}
 	bt := &store.Backtest{ID: newID("bt"), DatasetID: in.DatasetID, StrategyID: in.StrategyID,
-		Seed: in.Seed, Cash: in.Cash, FeeBps: in.FeeBps, Latency: in.Latency,
+		ModelID: in.ModelID, Seed: in.Seed, Cash: in.Cash, FeeBps: in.FeeBps, Latency: in.Latency,
 		SlippageBps: in.SlippageBps, Status: "running", CreatedAt: time.Now().UTC()}
+	if modelLicense != "" {
+		s.Store.Log(s.actorOf(r), "backtest.model", modelLicense)
+	}
 	// The backtest owns a real sim: ledger/portfolio/replay endpoints work on it.
 	sim := &store.Sim{ID: "sim_" + bt.ID, DatasetID: in.DatasetID, Seed: in.Seed,
 		Cash0: in.Cash, FeeBps: in.FeeBps, Status: "open",
@@ -167,10 +180,17 @@ func (s *Server) handleBacktestMetrics(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, c, 409, "Conflict", "backtest is "+bt.Status)
 		return
 	}
+	modelLicense := ""
+	if bt.ModelID != "" {
+		if m, ok := s.Sims.Models[bt.ModelID]; ok {
+			modelLicense = m.License
+		}
+	}
 	writeJSON(w, 200, map[string]any{
 		"backtest_id": id, "sharpe_252d": bt.Sharpe, "max_drawdown": bt.Drawdown,
 		"turnover": bt.Turnover, "fees": bt.Fees,
 		"strategy_pnl": bt.StrategyPnl, "baseline_bnh_pnl": bt.BaselinePnl,
+		"model_license": modelLicense,
 		"annualization": "per-event returns treated as daily × sqrt(252) — explicit assumption",
 		"liquidity_model": "transient tick liquidity, slippage-adjusted — synthetic, not a live market",
 	}, c)
@@ -245,3 +265,4 @@ func (s *Server) handleStreamSnapshot(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, 200, map[string]any{"data": out, "next_cursor": next}, c)
 }
+

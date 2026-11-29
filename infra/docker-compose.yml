@@ -1,0 +1,20 @@
+services:
+  api:
+    build: ../services/api
+    image: pulse-api:0.5.0
+    ports: ["8093:8093"]
+    environment:
+      ADDR: ":8093"
+      DATABASE_URL: postgres://pulse:pulse_dev_only@db:5432/pulsedb?sslmode=disable
+    depends_on: [db]
+    restart: unless-stopped
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: pulse
+      POSTGRES_PASSWORD: pulse_dev_only
+      POSTGRES_DB: pulsedb
+    volumes: [pulse-pg:/var/lib/postgresql/data]
+    restart: unless-stopped
+volumes:
+  pulse-pg: {}
