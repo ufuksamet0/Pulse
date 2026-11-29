@@ -2,7 +2,21 @@
 
 > Sequential rule: 01-NexusAI … 06-OmniStudio RELEASED v0.6.0. 07-Pulse **ACTIVE**. 08-Synapse..10-Aegis BLOCKED until 07 sign-off.
 
-## Current phase: Phase 0 (2026-11-29)
+## Current phase: Phase 2 CLOSED (2026-11-29) — vertical slice live
+
+Slice E2E (unattended `scripts/demo.sh` → `DEMO_OK`, `docs/evidence/phase2-demo.log`):
+dataset import (bad CSV → 422) → sim + risk policy → makers + taker (100@10, 20@101, partial rest 30)
+→ journal `balanced:true` → portfolio cash/equity/unrealized reconcile
+→ replay hash deterministic across identical sims → cancel + double-cancel 409.
+Fixed during Phase 2: taker-settle nil deref (register order before matching);
+cash was policy-gated (wrong) → hard invariant; replay hash used wall-clock IDs → seq-canonical;
+conservation test miscounted the resting remainder.
+
+Web console (Next.js + lightweight-charts, accent #14B8A6): terminal (tape + ticket + orders) /
+portfolio / ledger — 3 real screenshots (`docs/screenshots/p-*.png`).
+A11y: 0 issues on portfolio/ledger; terminal flags 1 table-without-caption that is the
+chart library's own logo/attribution table (no data, third-party, verified via DOM).
+Missing CORS middleware found via browser (curl was green) → added go-chi/cors allow-list.
 
 Spec: `07-pulse.md` (122 lines, authoritative). **No live money execution — simulation and research only.**
 

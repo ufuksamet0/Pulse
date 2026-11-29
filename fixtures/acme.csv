@@ -1,0 +1,6 @@
+ts,symbol,price_ticks,qty_lots
+1000,ACME,100,10
+2000,ACME,101,5
+3000,ACME,99,8
+4000,ACME,102,12
+5000,ACME,101,7

@@ -3,12 +3,14 @@ package httpapi
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/cors"
 
 	"pulse/api/internal/auth"
 	"pulse/api/internal/config"
@@ -19,6 +21,8 @@ import (
 type Server struct {
 	Cfg   config.Config
 	Store *store.Memory
+	Sims  *store.SimStore
+	Idem  map[string]string // simID\x00key -> order ID
 	Locks map[string]*sync.Mutex
 
 	rlMu sync.Mutex
@@ -31,7 +35,20 @@ type bucket struct {
 
 // New builds a Server.
 func New(cfg config.Config, st *store.Memory) *Server {
-	return &Server{Cfg: cfg, Store: st, Locks: map[string]*sync.Mutex{}, rlBk: map[string]*bucket{}}
+	return &Server{Cfg: cfg, Store: st, Sims: store.NewSimStore(), Idem: map[string]string{}, Locks: map[string]*sync.Mutex{}, rlBk: map[string]*bucket{}}
+}
+
+var idCtr int64
+
+// newID mints a prefixed unique ID (process-unique, monotonic).
+func newID(prefix string) string {
+	idCtr++
+	return prefix + "_" + time.Now().Format("150405") + fmt.Sprintf("%06d", idCtr%1000000)
+}
+
+func isManagerKK(k store.APIKey, s *Server) bool {
+	_ = s
+	return auth.Allows(k, "manage")
 }
 
 type problem struct {
@@ -64,6 +81,13 @@ func writeProblem(w http.ResponseWriter, c string, code int, title, detail strin
 // Routes registers all endpoints.
 func (s *Server) Routes() http.Handler {
 	r := chi.NewRouter()
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins:   []string{"http://localhost:3000", "http://127.0.0.1:3000"},
+		AllowedMethods:   []string{"GET", "POST", "DELETE", "OPTIONS"},
+		AllowedHeaders:   []string{"X-API-Key", "Authorization", "Content-Type", "X-Request-ID", "Idempotency-Key"},
+		AllowCredentials: false,
+		MaxAge:           600,
+	}))
 	r.Use(s.guardrails)
 	r.Get("/healthz", func(w http.ResponseWriter, rq *http.Request) {
 		writeJSON(w, 200, map[string]string{"status": "ok"}, cid(rq))
@@ -76,6 +100,22 @@ func (s *Server) Routes() http.Handler {
 	r.Post("/keys", s.require(s.handleCreateKey, "manage"))
 	r.Get("/keys", s.require(s.handleListKeys, "manage"))
 	r.Delete("/keys/{id}", s.require(s.handleRevokeKey, "manage"))
+	r.Post("/datasets", s.require(s.handleCreateDataset, "manage"))
+	r.Get("/datasets", s.require(s.handleListDatasets, "read"))
+	r.Get("/market/events", s.require(s.handleMarketEvents, "read"))
+	r.Post("/risk/policies", s.require(s.handleCreatePolicy, "manage"))
+	r.Get("/risk/policies", s.require(s.handleListPolicies, "read"))
+	r.Post("/simulations", s.require(s.handleCreateSim, "write"))
+	r.Get("/simulations", s.require(s.handleListSims, "read"))
+	r.Get("/simulations/{id}", s.require(s.handleGetSim, "read"))
+	r.Post("/simulations/{id}/control", s.require(s.handleSimControl, "write"))
+	r.Get("/simulations/{id}/replay", s.require(s.handleReplay, "read"))
+	r.Post("/sim/orders", s.require(s.handlePlaceOrder, "write"))
+	r.Get("/sim/orders", s.require(s.handleListOrders, "read"))
+	r.Get("/sim/orders/{id}", s.require(s.handleGetOrder, "read"))
+	r.Delete("/sim/orders/{id}", s.require(s.handleCancelOrder, "write"))
+	r.Get("/ledger", s.require(s.handleLedger, "read"))
+	r.Get("/portfolio", s.require(s.handlePortfolio, "read"))
 	return r
 }
 

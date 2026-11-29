@@ -1,0 +1,23 @@
+== health ==
+{"status":"ok"}
+
+(keys exist — set ATLAS_KEY)
+== dataset ==
+dataset=ds_a13a2a30fcff
+bad csv rejected ok
+== sim + risk ==
+sim=sim_180537000001
+policy ok
+== orders + matching ==
+makers=ord_180537000003 ord_180537000004
+insufficient funds rejected ok
+taker filled
+== ledger + portfolio ==
+journal balanced
+{"cash":987968,"equity":1000088,"note":"synthetic fills; no live money","positions":[{"symbol":"ACME","qty_lots":120,"avg_ticks":100,"last_ticks":101,"value":12120,"unrealized_pnl":120}],"realized_pnl":0}
+
+== replay hash ==
+replay hash deterministic: sha256:5cabefa891d3...
+== cancel ==
+cancel ok, double-cancel 409
+DEMO_OK
