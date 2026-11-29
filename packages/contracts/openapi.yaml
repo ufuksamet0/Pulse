@@ -1,5 +1,5 @@
 openapi: 3.1.0
-info: {title: Pulse, version: 0.3.0}
+info: {title: Pulse, version: 0.6.0}
 servers: [{url: http://localhost:8093}]
 paths:
   /healthz: {get: {responses: {'200': {description: ok}}}}

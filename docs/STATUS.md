@@ -83,3 +83,11 @@ Go `services/api` (chi): routers per module, `internal/engine` (matching, intege
 ## Next step
 
 Phase 1: scaffold (Go module, chi, config, keys+roles, memory store + PG, pytest-equivalent `go test`, CI, Dockerfiles, base docs) with clean build+test.
+
+## Phase 6 (2026-11-29) — benchmark + release v0.6.0
+
+- `scripts/bench.py` N=200 → `docs/evidence/bench-pulse.json`: 389.4 orders/s end-to-end (risk+match+settle+PG), place p50 1.90/p95 4.27 ms, reads p50 0.73 ms, journal balanced, replay hash recorded.
+- Full demo re-run green (`docs/evidence/phase6-demo.log` DEMO_OK); backup re-verified (`BACKUP_OK`, 14 tables).
+- Docs completed: API/DATA_MODEL/DESIGN_SYSTEM/SRS/TEST_PLAN/RUNBOOK/THREAT_MODEL/BENCHMARKS/DEMO_SCRIPT/INTERVIEW/RELEASE_v0.6.0/RTM; README with screenshots.
+- 25 tests green (incl. 30-seed property suites) + PG restart test; tsc clean; next build ok; 6 screenshots; a11y 0 issues (vendor table documented).
+- Release: commit + tag v0.6.0.
