@@ -293,6 +293,7 @@ func (s *Server) settleFills(sim *store.Sim, symbol string, fills []engine.Fill)
 				Fee: (f.Price*f.Qty*sim.FeeBps + 5000) / 10000, Realized: realized, EventID: eventID})
 		}
 		sim.Clock++
+		sim.EmitFeed("fill", fmt.Sprintf("%d %s %s %d %d", f.Seq, f.TakerID, f.MakerID, f.Price, f.Qty), time.Now().Unix())
 	}
 }
 
@@ -318,6 +319,7 @@ func (s *Server) handleCancelOrder(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			o.Status = "cancelled"
+			sim.EmitFeed("cancel", o.ID, time.Now().Unix())
 			s.Store.Log(k.ID, "order.cancel", id)
 			writeJSON(w, 200, orderView(o), c)
 			return

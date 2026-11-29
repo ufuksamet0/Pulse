@@ -1,3 +1,4 @@
 # Changelog — Pulse
+## 0.3.0 (2026-11-29) — Phase 3: versioned strategies, backtests + explicit metrics, WS streaming + snapshot, checkpoints, openapi + migrations, +2 UI pages.
 ## 0.2.0 (2026-11-29) — Phase 2 vertical slice: integer matching engine (price-time/partials/stops/cancel), hard cash invariant, double-entry ledger, deterministic replay hash, demo DEMO_OK, console (terminal/portfolio/ledger) + CORS.
 ## 0.1.0 (2026-11-29) — Phase 0/1 scaffold: Go/chi API, keys+roles, guardrails, memory store, go test green, CI, Dockerfile.

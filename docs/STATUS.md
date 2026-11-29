@@ -2,7 +2,17 @@
 
 > Sequential rule: 01-NexusAI … 06-OmniStudio RELEASED v0.6.0. 07-Pulse **ACTIVE**. 08-Synapse..10-Aegis BLOCKED until 07 sign-off.
 
-## Current phase: Phase 2 CLOSED (2026-11-29) — vertical slice live
+## Current phase: Phase 3 CLOSED (2026-11-29) — strategies, backtests, analytics, streaming
+
+- Strategies: versioned rule set (twap/meanrev/momentum/hold), no-future-data by construction (prefix-only views, tested).
+- Backtests: dataset × strategy over transient tick liquidity through the real engine + ledger; latency/slippage explicit; metrics (Sharpe-252d, drawdown, turnover, fees, baseline B&H).
+- Analytics labeled: annualization + liquidity model stated in-product and in API responses.
+- Streaming: GET /stream/snapshot (cursor) + WS /stream (?key= for browsers, snapshot-then-live, 30s idle close, reconnect via since).
+- Checkpoints: pin clock+hash+fills per sim.
+- Fixed: WS 500 (secWriter swallowed Hijack — forwarded now); backtest feed silence (store.EmitFeed shared); nil-snapshot data:null.
+- UI: +backtests (wizard + metrics) +risk (list + create); 5 screenshots, a11y 0 issues (chart-vendor table documented).
+- Contracts: openapi v0.3.0; migrations/001_init.sql (canonical PG DDL for the memory shapes).
+- 17/17 → re-run at commit.
 
 Slice E2E (unattended `scripts/demo.sh` → `DEMO_OK`, `docs/evidence/phase2-demo.log`):
 dataset import (bad CSV → 422) → sim + risk policy → makers + taker (100@10, 20@101, partial rest 30)

@@ -11,6 +11,8 @@ const NAV = [
   { href: "/", label: "Terminal" },
   { href: "/portfolio", label: "Portfolio" },
   { href: "/ledger", label: "Ledger" },
+  { href: "/backtests", label: "Backtests" },
+  { href: "/risk", label: "Risk" },
 ];
 
 export default function RootLayout({ children }: { children: ReactNode }) {

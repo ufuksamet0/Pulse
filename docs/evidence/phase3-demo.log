@@ -1,0 +1,29 @@
+== health ==
+{"status":"ok"}
+
+(keys exist — set ATLAS_KEY)
+== dataset ==
+dataset=ds_a13a2a30fcff
+bad csv rejected ok
+== sim + risk ==
+sim=sim_181414000001
+policy ok
+== orders + matching ==
+makers=ord_181414000003 ord_181414000004
+insufficient funds rejected ok
+taker filled
+== ledger + portfolio ==
+journal balanced
+{"cash":987968,"equity":1000088,"note":"synthetic fills; no live money","positions":[{"symbol":"ACME","qty_lots":120,"avg_ticks":100,"last_ticks":101,"value":12120,"unrealized_pnl":120}],"realized_pnl":0}
+
+== replay hash ==
+replay hash deterministic: sha256:5cabefa891d3...
+== cancel ==
+cancel ok, double-cancel 409
+== strategies + backtest ==
+{"annualization":"per-event returns treated as daily × sqrt(252) — explicit assumption","backtest_id":"bt_181414000012","baseline_bnh_pnl":1000,"fees":0,"liquidity_model":"transient tick liquidity, slippage-adjusted — synthetic, not a live market","max_drawdown":0.00011998080307150856,"sharpe_2
+strategy_pnl=4
+== checkpoint + stream ==
+{"data":[{"seq":1,"type":"fill","payload":"3 4","at":1795965254},{"seq":2,"type":"fill","payload":"6 4","at":1795965254},{"seq":3,"type":"fill","payload":"9 4","at":1795965254},{"seq":4,"type":"fill",
+stream snapshot ok
+DEMO_OK

@@ -2,8 +2,10 @@
 package httpapi
 
 import (
+	"bufio"
 	"encoding/json"
 	"fmt"
+	"net"
 	"net/http"
 	"strings"
 	"sync"
@@ -114,6 +116,15 @@ func (s *Server) Routes() http.Handler {
 	r.Get("/sim/orders", s.require(s.handleListOrders, "read"))
 	r.Get("/sim/orders/{id}", s.require(s.handleGetOrder, "read"))
 	r.Delete("/sim/orders/{id}", s.require(s.handleCancelOrder, "write"))
+	r.Post("/strategies", s.require(s.handleCreateStrategy, "write"))
+	r.Get("/strategies", s.require(s.handleListStrategies, "read"))
+	r.Post("/backtests", s.require(s.handleCreateBacktest, "write"))
+	r.Get("/backtests/{id}", s.require(s.handleGetBacktest, "read"))
+	r.Get("/backtests/{id}/metrics", s.require(s.handleBacktestMetrics, "read"))
+	r.Post("/simulations/{id}/checkpoints", s.require(s.handleCreateCheckpoint, "write"))
+	r.Get("/simulations/{id}/checkpoints", s.require(s.handleListCheckpoints, "read"))
+	r.Get("/stream/snapshot", s.require(s.handleStreamSnapshot, "read"))
+	r.Get("/stream", s.handleStreamWS)
 	r.Get("/ledger", s.require(s.handleLedger, "read"))
 	r.Get("/portfolio", s.require(s.handlePortfolio, "read"))
 	return r
@@ -159,6 +170,21 @@ func (s *Server) guardrails(next http.Handler) http.Handler {
 }
 
 type secWriter struct{ http.ResponseWriter }
+
+// Hijack forwards hijacking (WebSocket upgrades) through the wrapper.
+func (s secWriter) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	if h, ok := s.ResponseWriter.(http.Hijacker); ok {
+		return h.Hijack()
+	}
+	return nil, nil, fmt.Errorf("hijack not supported")
+}
+
+// Flush forwards streaming flushes through the wrapper.
+func (s secWriter) Flush() {
+	if f, ok := s.ResponseWriter.(http.Flusher); ok {
+		f.Flush()
+	}
+}
 
 func (s *Server) key(r *http.Request) (store.APIKey, bool) {
 	raw := r.Header.Get("X-API-Key")

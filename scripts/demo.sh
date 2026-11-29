@@ -50,4 +50,17 @@ curl -sf -X DELETE "$BASE/sim/orders/$A2" "${H[@]}" | grep -q cancelled || { ech
 DUP=$(curl -s -o /dev/null -w "%{http_code}" -X DELETE "$BASE/sim/orders/$A2" "${H[@]}")
 [ "$DUP" = 409 ] || { echo "FAIL: double cancel ($DUP)"; exit 1; }
 echo "cancel ok, double-cancel 409"
+echo "== strategies + backtest =="
+ST=$(curl -sf -X POST "$BASE/strategies" "${H[@]}" -d '{"name":"twap5","kind":"twap","params":{"parent_qty":20,"window":5,"side":1}}' | python3 -c "import sys,json;print(json.load(sys.stdin)['id'])")
+BT=$(curl -sf -X POST "$BASE/backtests" "${H[@]}" -d "{\"dataset_id\":\"$DS\",\"strategy_id\":\"$ST\",\"cash\":100000,\"seed\":7,\"fee_bps\":10,\"latency_events\":1,\"slippage_bps\":5}" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d['id'])")
+MET=$(curl -sf "$BASE/backtests/$BT/metrics" "${H[@]}"); echo "$MET" | head -c 300; echo
+echo "$MET" | grep -q sharpe_252d || { echo "FAIL: metrics"; exit 1; }
+SYM=$(echo "$MET" | python3 -c "import sys,json;d=json.load(sys.stdin);print(d['strategy_pnl'])")
+echo "strategy_pnl=$SYM"
+echo "== checkpoint + stream =="
+BTSIM=$(curl -sf "$BASE/backtests/$BT" "${H[@]}" | python3 -c "import sys,json;print(json.load(sys.stdin)['sim_id'])")
+curl -sf -X POST "$BASE/simulations/$BTSIM/checkpoints" "${H[@]}" -d '{}' | grep -q '"hash":"sha256:' || { echo "FAIL: checkpoint"; exit 1; }
+SNAP=$(curl -sf "$BASE/stream/snapshot?sim_id=$BTSIM" "${H[@]}"); echo "$SNAP" | head -c 200; echo
+echo "$SNAP" | grep -q '"type":"fill"' || { echo "FAIL: stream snapshot empty"; exit 1; }
+echo "stream snapshot ok"
 echo "DEMO_OK"

@@ -43,6 +43,8 @@ type RiskPolicy struct {
 
 // Sim is one isolated simulation: own books, cash, positions, journal.
 type Sim struct {
+	Feed      []FeedEvent
+	FeedSeq   int64
 	ID        string
 	DatasetID string
 	Seed      int64
@@ -82,6 +84,9 @@ type FillRec struct {
 // SimStore holds simulations, datasets, events and policies.
 type SimStore struct {
 	Mu       sync.RWMutex
+	Strategies map[string]*Strategy
+	Backtests  map[string]*Backtest
+	Checkpoints map[string]*Checkpoint
 	Sims     map[string]*Sim
 	Datasets map[string]*Dataset
 	Events   map[string][]MarketEvent // by dataset
@@ -91,5 +96,63 @@ type SimStore struct {
 // NewSimStore returns an empty sim store.
 func NewSimStore() *SimStore {
 	return &SimStore{Sims: map[string]*Sim{}, Datasets: map[string]*Dataset{},
-		Events: map[string][]MarketEvent{}, Policies: map[string]*RiskPolicy{}}
+		Events: map[string][]MarketEvent{}, Policies: map[string]*RiskPolicy{},
+		Strategies: map[string]*Strategy{}, Backtests: map[string]*Backtest{},
+		Checkpoints: map[string]*Checkpoint{}}
+}
+
+// FeedEvent is one sequenced streaming fact (fills, cancels, control).
+type FeedEvent struct {
+	Seq     int64  `json:"seq"`
+	Type    string `json:"type"`
+	Payload string `json:"payload"`
+	At      int64  `json:"at"`
+}
+
+// Strategy is a versioned rule configuration.
+type Strategy struct {
+	ID        string         `json:"id"`
+	Name      string         `json:"name"`
+	Kind      string         `json:"kind"`
+	Params    map[string]float64 `json:"params"`
+	Version   int            `json:"version"`
+	CreatedAt time.Time      `json:"created_at"`
+}
+
+// Backtest is a dataset × strategy run with latency/slippage config.
+type Backtest struct {
+	ID           string  `json:"id"`
+	DatasetID    string  `json:"dataset_id"`
+	StrategyID   string  `json:"strategy_id"`
+	SimID        string  `json:"sim_id"`
+	Seed         int64   `json:"seed"`
+	Cash         int64   `json:"cash"`
+	FeeBps       int64   `json:"fee_bps"`
+	Latency      int     `json:"latency_events"`
+	SlippageBps  int64   `json:"slippage_bps"`
+	Status       string  `json:"status"`
+	Failure      string  `json:"failure"`
+	Sharpe       float64 `json:"sharpe"`
+	Drawdown     float64 `json:"drawdown"`
+	Turnover     float64 `json:"turnover"`
+	Fees         int64   `json:"fees"`
+	BaselinePnl  int64   `json:"baseline_pnl"`
+	StrategyPnl  int64   `json:"strategy_pnl"`
+	CreatedAt    time.Time `json:"created_at"`
+}
+
+// Checkpoint pins a replay position.
+type Checkpoint struct {
+	ID        string    `json:"id"`
+	SimID     string    `json:"sim_id"`
+	Clock     int64     `json:"clock"`
+	Hash      string    `json:"hash"`
+	Fills     int       `json:"fills"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
+// EmitFeed appends a sequenced streaming fact.
+func (s *Sim) EmitFeed(typ, payload string, at int64) {
+	s.FeedSeq++
+	s.Feed = append(s.Feed, FeedEvent{Seq: s.FeedSeq, Type: typ, Payload: payload, At: at})
 }

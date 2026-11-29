@@ -1,0 +1,27 @@
+openapi: 3.1.0
+info: {title: Pulse, version: 0.3.0}
+servers: [{url: http://localhost:8093}]
+paths:
+  /healthz: {get: {responses: {'200': {description: ok}}}}
+  /readyz: {get: {responses: {'200': {description: ready + engine note}}}}
+  /metrics: {get: {responses: {'200': {description: counts}}}}
+  /keys: {post: {responses: {'201': {}}}}, get: {responses: {'200': {}}}}
+  /keys/{id}: {delete: {responses: {'200': {}, '404': {}, '409': {}}}}
+  /datasets: {post: {responses: {'201': {}, '400': {}, '413': {}, '422': {}}}, get: {responses: {'200': {}}}}
+  /market/events: {get: {responses: {'200': {description: cursor pagination}}, '404': {description: no dataset}}}
+  /risk/policies: {post: {responses: {'201': {}, '404': {}, '422': {}}}, get: {responses: {'200': {}}}}
+  /simulations: {post: {responses: {'201': {}, '400': {}, '422': {}}}, get: {responses: {'200': {description: list}}}}
+  /simulations/{id}: {get: {responses: {'200': {}, '404': {}}}}
+  /simulations/{id}/control: {post: {responses: {'200': {}, '404': {}, '409': {}, '422': {}}}}
+  /simulations/{id}/replay: {get: {responses: {'200': {description: canonical hash}}}}
+  /simulations/{id}/checkpoints: {post: {responses: {'201': {}, '404': {}}}}, get: {responses: {'200': {}}}}
+  /sim/orders: {post: {responses: {'201': {}, '400': {}, '404': {}, '409': {}, '422': {}}}, get: {responses: {'200': {}}}}
+  /sim/orders/{id}: {get: {responses: {'200': {}, '404': {}}}, delete: {responses: {'200': {}, '404': {}, '409': {}}}}
+  /ledger: {get: {responses: {'200': {description: balanced journal}, '404': {}}}}
+  /portfolio: {get: {responses: {'200': {description: cash + positions}, '404': {}}}}
+  /strategies: {post: {responses: {'201': {}, '422': {}}}, get: {responses: {'200': {}}}}
+  /backtests: {post: {responses: {'201': {}, '404': {}, '422': {}}}}
+  /backtests/{id}: {get: {responses: {'200': {}, '404': {}}}}
+  /backtests/{id}/metrics: {get: {responses: {'200': {}, '404': {}, '409': {}}}}
+  /stream/snapshot: {get: {responses: {'200': {description: cursor pagination}, '404': {}}}}
+  /stream: {get: {responses: {'101': {description: websocket, sequenced + snapshot+live}}}}
