@@ -67,6 +67,13 @@ func (b *Book) NextSeq() int64 {
 	return b.seq
 }
 
+// AdoptSeq advances the book clock past a restored sequence number (load path).
+func (b *Book) AdoptSeq(n int64) {
+	if n > b.seq {
+		b.seq = n
+	}
+}
+
 func sortBook(b *Book) {
 	sort.SliceStable(b.Bids, func(i, j int) bool {
 		if b.Bids[i].Price != b.Bids[j].Price {

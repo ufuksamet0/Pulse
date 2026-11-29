@@ -2,7 +2,15 @@
 
 > Sequential rule: 01-NexusAI … 06-OmniStudio RELEASED v0.6.0. 07-Pulse **ACTIVE**. 08-Synapse..10-Aegis BLOCKED until 07 sign-off.
 
-## Current phase: Phase 3 CLOSED (2026-11-29) — strategies, backtests, analytics, streaming
+## Current phase: Phase 4 CLOSED (2026-11-29) — properties, roles, PG durability
+
+- Property tests: 30-seed conservation/FIFO + stop determinism (engine); 200-fill journal-balance + cash/position conservation (ledger).
+- Roles matrix: manage-only (datasets/policies/keys) vs member-write vs viewer-read, revoke + last-key-409.
+- PG write-through (Atlas pattern) + restart durability (`TestRestartDurability`, PG-gated): same cash/positions/fills/journal/balanced-book after Load.
+- Fixed live: fills/idem/journal PKs were global-unique but sim-local by construction → composite (sim_id, …) keys (migration + EnsureSchema aligned).
+- Fixed live: self-trade double-settle in replay (production dedups on shared event id; replay now mirrors that).
+- Fixed: anomaly in keys list (Go field names leaked — added JSON tags).
+- 17 unit/integration tests + 1 PG-gated test green.
 
 - Strategies: versioned rule set (twap/meanrev/momentum/hold), no-future-data by construction (prefix-only views, tested).
 - Backtests: dataset × strategy over transient tick liquidity through the real engine + ledger; latency/slippage explicit; metrics (Sharpe-252d, drawdown, turnover, fees, baseline B&H).

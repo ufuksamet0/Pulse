@@ -47,6 +47,7 @@ func (s *Server) handleCreateStrategy(w http.ResponseWriter, r *http.Request) {
 	s.Sims.Mu.Lock()
 	s.Sims.Strategies[st.ID] = st
 	s.Sims.Mu.Unlock()
+	s.Sync.Strategy(r.Context(), st)
 	s.Store.Log(s.actorOf(r), "strategy.create", st.ID)
 	writeJSON(w, 201, st, c)
 }
@@ -116,9 +117,25 @@ func (s *Server) handleCreateBacktest(w http.ResponseWriter, r *http.Request) {
 	if err := backtest.Run(s.Sims, bt); err != nil {
 		bt.Status = "failed"
 		bt.Failure = err.Error()
+		s.Sync.Backtest(r.Context(), bt)
 		writeProblem(w, c, 422, "Unprocessable", err.Error())
 		return
 	}
+	btsim := s.Sims.Sims[bt.SimID]
+	s.Sync.Sim(r.Context(), btsim)
+	for i := range btsim.Fills {
+		s.Sync.Fill(r.Context(), btsim.Fills[i])
+	}
+	for _, e := range btsim.Journal {
+		s.Sync.Journal(r.Context(), btsim.ID, e)
+	}
+	for _, e := range btsim.Feed {
+		s.Sync.Feed(r.Context(), btsim.ID, e)
+	}
+	for _, o := range btsim.Orders {
+		s.Sync.Order(r.Context(), o)
+	}
+	s.Sync.Backtest(r.Context(), bt)
 	s.Store.Log(s.actorOf(r), "backtest.run", bt.ID)
 	writeJSON(w, 201, bt, c)
 }

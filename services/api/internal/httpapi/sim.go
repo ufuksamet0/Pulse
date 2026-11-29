@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -61,6 +62,7 @@ func (s *Server) handleCreateSim(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	s.Sims.Sims[sim.ID] = sim
+	s.Sync.Sim(r.Context(), sim)
 	s.Store.Log(s.actorOf(r), "sim.create", sim.ID)
 	writeJSON(w, 201, map[string]any{"id": sim.ID, "status": sim.Status, "cash": in.Cash,
 		"fee_bps": in.FeeBps, "seed": in.Seed}, c)
@@ -239,6 +241,7 @@ func (s *Server) handlePlaceOrder(w http.ResponseWriter, r *http.Request) {
 	ord.Order = engine.Order{ID: newID("ord"), Side: side, Type: typ, Price: in.Price,
 		StopPrice: in.StopPrice, Qty: in.Qty, Status: "open"}
 	sim.Orders[ord.ID] = ord // visible to settlement before matching
+	s.Sync.Order(r.Context(), ord)
 	book := bookOf(sim, in.Symbol)
 	if typ == engine.Stop {
 		ord.Seq = book.NextSeq()
@@ -291,9 +294,20 @@ func (s *Server) settleFills(sim *store.Sim, symbol string, fills []engine.Fill)
 			}
 			sim.Fills = append(sim.Fills, store.FillRec{Fill: f, SimID: sim.ID, Symbol: symbol,
 				Fee: (f.Price*f.Qty*sim.FeeBps + 5000) / 10000, Realized: realized, EventID: eventID})
+			fr := sim.Fills[len(sim.Fills)-1]
+			s.Sync.Fill(context.Background(), fr)
+			s.Sync.Journal(context.Background(), sim.ID, e)
 		}
 		sim.Clock++
 		sim.EmitFeed("fill", fmt.Sprintf("%d %s %s %d %d", f.Seq, f.TakerID, f.MakerID, f.Price, f.Qty), time.Now().Unix())
+		s.Sync.Feed(context.Background(), sim.ID, sim.Feed[len(sim.Feed)-1])
+		s.Sync.Sim(context.Background(), sim)
+		if taker := sim.Orders[f.TakerID]; taker != nil {
+			s.Sync.Order(context.Background(), taker)
+		}
+		if maker := sim.Orders[f.MakerID]; maker != nil {
+			s.Sync.Order(context.Background(), maker)
+		}
 	}
 }
 

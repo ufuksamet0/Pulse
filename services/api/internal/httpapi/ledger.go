@@ -46,6 +46,7 @@ func (s *Server) handleCreatePolicy(w http.ResponseWriter, r *http.Request) {
 		MaxPos: in.MaxPos, MaxOrderQty: in.MaxOrderQty, MaxExposure: in.MaxExposure, CashFloor: in.CashFloor}
 	s.Sims.Policies[in.SimID] = p
 	s.Sims.Mu.Unlock()
+	s.Sync.Policy(r.Context(), p)
 	s.Store.Log(s.actorOf(r), "risk.policy", p.ID)
 	writeJSON(w, 201, p, c)
 }
@@ -125,6 +126,7 @@ func (s *Server) handleSimControl(w http.ResponseWriter, r *http.Request) {
 		writeProblem(w, c, 422, "Unprocessable", "action must be pause|resume|step")
 		return
 	}
+	s.Sync.Sim(r.Context(), sim)
 	writeJSON(w, 200, map[string]any{"id": sim.ID, "status": sim.Status, "clock": sim.Clock}, c)
 }
 

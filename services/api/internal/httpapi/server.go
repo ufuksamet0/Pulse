@@ -24,6 +24,7 @@ type Server struct {
 	Cfg   config.Config
 	Store *store.Memory
 	Sims  *store.SimStore
+	Sync  *store.Syncer
 	Idem  map[string]string // simID\x00key -> order ID
 	Locks map[string]*sync.Mutex
 
@@ -37,7 +38,7 @@ type bucket struct {
 
 // New builds a Server.
 func New(cfg config.Config, st *store.Memory) *Server {
-	return &Server{Cfg: cfg, Store: st, Sims: store.NewSimStore(), Idem: map[string]string{}, Locks: map[string]*sync.Mutex{}, rlBk: map[string]*bucket{}}
+	return &Server{Cfg: cfg, Store: st, Sims: store.NewSimStore(), Sync: &store.Syncer{}, Idem: map[string]string{}, Locks: map[string]*sync.Mutex{}, rlBk: map[string]*bucket{}}
 }
 
 var idCtr int64
@@ -263,9 +264,11 @@ func (s *Server) newKey(role string, sc []string) (store.APIKey, string) {
 
 func (s *Server) handleListKeys(w http.ResponseWriter, r *http.Request) {
 	type row struct {
-		ID, Prefix, Role string
-		Revoked          bool
-		CreatedAt        time.Time `json:"created_at"`
+		ID        string    `json:"id"`
+		Prefix    string    `json:"prefix"`
+		Role      string    `json:"role"`
+		Revoked   bool      `json:"revoked"`
+		CreatedAt time.Time `json:"created_at"`
 	}
 	s.Store.Mu.RLock()
 	out := make([]row, 0, len(s.Store.Keys))
