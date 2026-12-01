@@ -95,3 +95,9 @@ Phase 1: scaffold (Go module, chi, config, keys+roles, memory store + PG, pytest
 ## AI + Motion pass (2026-12-01)
 - AI provider: CV/AIprovider.md via scripts/ai_env.sh (AI_BASE_URL/AI_API_KEY/AI_MODEL, secret never in code). Live provider: Muse Spark 1.2 Contributor at https://api.meta.ai/v1; stub fallback labeled.
 - MotionUI: 120-200ms ease-out utilities + prefers-reduced-motion support (web _product/product.css or native Motion.swift for 09-Aura).
+
+## Full-pass (2026-12-01) — backend/UI/bench, stub-safe
+- Research-assist stub test `TestResearchAssistUnavailable` PASS (unreachable base -> 503, orders_placed never true). Validation test already green.
+- Bench: `docs/evidence/bench-pulse-2026-12-01.json` N=200, 2463 orders/s, place p50 0.39ms p95 0.52ms, journal balanced, replay hash recorded (memory profile on :8093; Phase 6 PG write-through number was 389 orders/s — profile noted, not compared as regression).
+- Demo: `docs/evidence/demo-2026-12-01.log` DEMO_OK (fresh server).
+- Suite: `go test ./...` green. MotionUI `pu-*` + web build ok. Live research-assist recorded blocked-pending-key. No live money execution (by design).

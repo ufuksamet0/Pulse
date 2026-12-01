@@ -1,0 +1,24 @@
+{
+  "n_orders": 200,
+  "orders_per_sec": 2463.7,
+  "place_ms": {
+    "min": 0.31,
+    "p50": 0.39,
+    "p95": 0.52,
+    "p99": 0.59,
+    "max": 0.63
+  },
+  "read_ms": {
+    "min": 0.31,
+    "p50": 0.49,
+    "p95": 0.69,
+    "p99": 1.07,
+    "max": 1.07
+  },
+  "journal_balanced": true,
+  "fills": 50,
+  "replay_hash": "sha256:f759ae3bd952583112b91b37241d6b0c147d5916f87158fda704509c6a818225",
+  "rate_limited_retries": 0,
+  "hardware": "Apple M2/8 GB, darwin/arm64, go1.27.4",
+  "note": "end-to-end place latency (risk+match+settle+PG write-through); fills are synthetic"
+}
