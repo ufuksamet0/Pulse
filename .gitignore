@@ -2,3 +2,9 @@ services/api/pulse
 **/__pycache__/
 apps/web/node_modules/
 apps/web/.next/
+
+.env
+.env.*
+!.env.example
+.data/
+.build/

@@ -1,6 +1,7 @@
 "use client";
+import { useAccessKey } from "../_product/useAccessKey";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, fmtMoney } from "../../lib/api";
 import { Badge, CommitField, Empty, ErrorPanel } from "../components/ui";
 
@@ -8,10 +9,12 @@ type Pos = { symbol: string; qty_lots: number; avg_ticks: number; last_ticks: nu
 type Pf = { cash: number; equity: number; realized_pnl: number; positions: Pos[]; note: string };
 
 export default function PortfolioPage() {
-  const [key, setKey] = useState("");
+  const [key, setKey] = useAccessKey();
   const [sim, setSim] = useState("");
   const [pf, setPf] = useState<Pf | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => { if (key) void load(key); }, [key]);
 
   async function load(k: string) {
     setKey(k);

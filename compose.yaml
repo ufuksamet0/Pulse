@@ -1,0 +1,33 @@
+services:
+  api:
+    build: ./services/api
+    ports: ["127.0.0.1:${API_PORT:-8107}:8093"]
+    environment:
+      ALLOWED_ORIGINS: "http://localhost:${WEB_PORT:-3007},http://127.0.0.1:${WEB_PORT:-3007}"
+      ADDR: ":8093"
+      ALLOW_ANON: "false"
+      DATA_DIR: "/data"
+      STATE_PATH: "/data/state.gob"
+      AI_DAILY_REQUEST_LIMIT: "${AI_DAILY_REQUEST_LIMIT:-1000}"
+      AI_MODE: "${AI_MODE:-provider}"
+      AI_BASE_URL: "${AI_BASE_URL:-}"
+      AI_MODEL: "${AI_MODEL:-}"
+      AI_API_KEY: "${AI_API_KEY:-}"
+      VENDOR_API_KEY: "${AI_API_KEY:-}"
+      OLLAMA_URL: "${OLLAMA_URL:-http://host.docker.internal:11434}"
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["product-data:/data", "product-work:/work"]
+    restart: unless-stopped
+    stop_grace_period: 30s
+  web:
+    build: ./apps/web
+    ports: ["127.0.0.1:${WEB_PORT:-3007}:3000"]
+    environment:
+      API_INTERNAL_URL: http://api:8093
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  product-data: {}
+  product-work: {}

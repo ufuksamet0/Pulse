@@ -1,6 +1,8 @@
 "use client";
+import { useAccessKey } from "../_product/useAccessKey";
+import { apiFetch } from "../_product/client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { API_BASE, api, fmtMoney } from "../../lib/api";
 import { Badge, CommitField, Empty, ErrorPanel } from "../components/ui";
 
@@ -9,7 +11,7 @@ type ST = { id: string; name: string; kind: string };
 type Metrics = { sharpe_252d: number; max_drawdown: number; turnover: number; fees: number; strategy_pnl: number; baseline_bnh_pnl: number; annualization: string; liquidity_model: string };
 
 export default function BacktestsPage() {
-  const [key, setKey] = useState("");
+  const [key, setKey] = useAccessKey();
   const [dss, setDss] = useState<DS[]>([]);
   const [sts, setSts] = useState<ST[]>([]);
   const [ds, setDs] = useState("");
@@ -17,6 +19,8 @@ export default function BacktestsPage() {
   const [m, setM] = useState<Metrics | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => { if (key) void load(key); }, [key]);
 
   async function load(k: string) {
     setKey(k);
@@ -35,7 +39,7 @@ export default function BacktestsPage() {
     e.preventDefault();
     setBusy(true); setError(null); setM(null);
     try {
-      const res = await fetch(`${API_BASE}/backtests`, {
+      const res = await apiFetch(`${API_BASE}/backtests`, {
         method: "POST",
         headers: { "X-API-Key": key, "Content-Type": "application/json" },
         body: JSON.stringify({ dataset_id: ds, strategy_id: st, cash: 100000, seed: 7, fee_bps: 10, latency_events: 1, slippage_bps: 5 }),

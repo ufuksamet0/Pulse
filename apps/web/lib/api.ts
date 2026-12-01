@@ -1,8 +1,9 @@
-export const API_BASE = process.env.NEXT_PUBLIC_API || "http://localhost:8093";
+import { apiFetch } from "../app/_product/client";
+export const API_BASE = process.env.NEXT_PUBLIC_API || "/backend";
 
 export async function api<T>(path: string, key?: string, init?: RequestInit): Promise<{ data: T | null; error: string | null }> {
   try {
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await apiFetch(`${API_BASE}${path}`, {
       ...init,
       cache: "no-store",
       headers: { ...(key ? { "X-API-Key": key } : {}), ...(init?.headers || {}) },

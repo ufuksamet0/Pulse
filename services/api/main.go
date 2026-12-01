@@ -4,6 +4,8 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"os"
+	"pulse/api/internal/durable"
 
 	"pulse/api/internal/config"
 	"pulse/api/internal/httpapi"
@@ -29,7 +31,23 @@ func main() {
 		log.Print("pg load ok")
 	}
 	log.Printf("pulse listening on %s (db=%v)", cfg.Addr, cfg.DatabaseURL != "")
-	if err := http.ListenAndServe(cfg.Addr, s.Routes()); err != nil {
+	handler := s.Routes()
+	if path := os.Getenv("STATE_PATH"); path != "" {
+		fields := durable.Fields("store", s.Store)
+		for k, v := range durable.Fields("sims", s.Sims) {
+			fields[k] = v
+		}
+		fields["idempotency"] = &s.Idem
+		disk, err := durable.Open(path, fields)
+		if err != nil {
+			log.Fatal(err)
+		}
+		disk.AfterRestore = func() { store.RestoreRuntime(s.Sims) }
+		store.RestoreRuntime(s.Sims)
+		s.ReadState = disk.Read
+		handler = disk.Handler(handler)
+	}
+	if err := http.ListenAndServe(cfg.Addr, handler); err != nil {
 		log.Fatal(err)
 	}
 }

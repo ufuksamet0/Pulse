@@ -1,6 +1,7 @@
 "use client";
+import { useAccessKey } from "../_product/useAccessKey";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { Badge, CommitField, Empty, ErrorPanel } from "../components/ui";
 
@@ -8,10 +9,12 @@ type Line = { account: string; amount: number; qty: number };
 type Entry = { event_id: string; at: string; lines: Line[] };
 
 export default function LedgerPage() {
-  const [key, setKey] = useState("");
+  const [key, setKey] = useAccessKey();
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [balanced, setBalanced] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => { if (key) void load(key); }, [key]);
 
   async function load(k: string) {
     setKey(k);

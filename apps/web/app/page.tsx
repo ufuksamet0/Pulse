@@ -1,4 +1,6 @@
 "use client";
+import { useAccessKey } from "./_product/useAccessKey";
+import { apiFetch } from "./_product/client";
 
 import { useEffect, useRef, useState } from "react";
 import { createChart, type IChartApi, type ISeriesApi } from "lightweight-charts";
@@ -9,7 +11,7 @@ type Order = { id: string; symbol: string; side: string; type: string; price_tic
 type FillTick = { price: number; qty: number };
 
 export default function TerminalPage() {
-  const [key, setKey] = useState("");
+  const [key, setKey] = useAccessKey();
   const [sim, setSim] = useState("");
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [ticks, setTicks] = useState<FillTick[]>([]);
@@ -21,6 +23,8 @@ export default function TerminalPage() {
   const chartRef = useRef<HTMLDivElement>(null);
   const seriesRef = useRef<ISeriesApi<"Line"> | null>(null);
   const chartRef2 = useRef<IChartApi | null>(null);
+
+  useEffect(() => { if (key) void load(key); }, [key]);
 
   async function load(k: string) {
     setKey(k);
@@ -54,7 +58,7 @@ export default function TerminalPage() {
 
   useEffect(() => {
     if (!chartRef.current || chartRef2.current) return;
-    const chart = createChart(chartRef.current, { width: 640, height: 220, layout: { textColor: "#64748B" } });
+    const chart = createChart(chartRef.current, { autoSize: true, height: 220, layout: { textColor: "#64748B" } });
     seriesRef.current = chart.addLineSeries();
     chartRef2.current = chart;
     return () => { chart.remove(); chartRef2.current = null; };
@@ -71,7 +75,7 @@ export default function TerminalPage() {
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setNotice(null);
-    const res = await fetch(`${API_BASE}/sim/orders`, {
+    const res = await apiFetch(`${API_BASE}/sim/orders`, {
       method: "POST",
       headers: { "X-API-Key": key, "Content-Type": "application/json" },
       body: JSON.stringify({ sim_id: sim, symbol: "ACME", side, type: "limit", price_ticks: Number(price), qty_lots: Number(qty) }),
@@ -87,7 +91,7 @@ export default function TerminalPage() {
 
   async function cancel(id: string) {
     if (!confirm(`Cancel order ${id}?`)) return;
-    const res = await fetch(`${API_BASE}/sim/orders/${id}`, {
+    const res = await apiFetch(`${API_BASE}/sim/orders/${id}`, {
       method: "DELETE", headers: { "X-API-Key": key },
     });
     const body = await res.json().catch(() => ({}));

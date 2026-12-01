@@ -1,17 +1,21 @@
 "use client";
+import { useAccessKey } from "../_product/useAccessKey";
+import { apiFetch } from "../_product/client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { API_BASE, api } from "../../lib/api";
 import { CommitField, Empty, ErrorPanel } from "../components/ui";
 
 type Policy = { id: string; sim_id: string; max_notional: number; max_pos_lots: number; max_order_lots: number; max_exposure: number; cash_floor: number };
 
 export default function RiskPage() {
-  const [key, setKey] = useState("");
+  const [key, setKey] = useAccessKey();
   const [list, setList] = useState<Policy[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [sim, setSim] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => { if (key) void load(key); }, [key]);
 
   async function load(k: string) {
     setKey(k);
@@ -25,7 +29,7 @@ export default function RiskPage() {
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setNotice(null);
-    const res = await fetch(`${API_BASE}/risk/policies`, {
+    const res = await apiFetch(`${API_BASE}/risk/policies`, {
       method: "POST",
       headers: { "X-API-Key": key, "Content-Type": "application/json" },
       body: JSON.stringify({ sim_id: sim, max_notional: 500000, max_pos_lots: 1000, max_order_lots: 500, max_exposure: 2000000, cash_floor: 0 }),

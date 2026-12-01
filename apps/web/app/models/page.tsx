@@ -1,15 +1,18 @@
 "use client";
+import { useAccessKey } from "../_product/useAccessKey";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { Badge, CommitField, Empty, ErrorPanel } from "../components/ui";
 
 type Model = { id: string; name: string; modality: string; license: string; vram_mb: number; status: string; checksum: string };
 
 export default function ModelsPage() {
-  const [key, setKey] = useState("");
+  const [key, setKey] = useAccessKey();
   const [list, setList] = useState<Model[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => { if (key) void load(key); }, [key]);
 
   async function load(k: string) {
     setKey(k);

@@ -1,42 +1,80 @@
 package httpapi
 
 import (
-	"net/http"
-	"strconv"
-	"time"
-
 	"github.com/gorilla/websocket"
-
+	"net/http"
+	"net/url"
+	"os"
 	"pulse/api/internal/auth"
 	"pulse/api/internal/store"
+	"strconv"
+	"strings"
+	"time"
 )
 
-var wsUpgrader = websocket.Upgrader{
-	CheckOrigin: func(r *http.Request) bool { return true },
-}
-
-// handleStreamWS serves sequenced feed events: snapshot since `since`, then live
-// ticks every 500ms. Reconnect with the last seen seq — nothing is skipped.
-func (s *Server) handleStreamWS(w http.ResponseWriter, r *http.Request) {
-	c := cid(r)
-	// Browsers cannot set headers on WebSocket handshakes: accept the key
-	// as a query param (same validation, logged the same way).
-	if raw := r.URL.Query().Get("key"); raw != "" {
-		if _, ok := authLookup(s, raw); !ok {
-			writeProblem(w, c, 401, "Unauthorized", "valid X-API-Key required (?key=)")
-			return
+var wsUpgrader = websocket.Upgrader{CheckOrigin: func(r *http.Request) bool {
+	origin := r.Header.Get("Origin")
+	if origin == "" {
+		return true
+	}
+	parsed, err := url.Parse(origin)
+	if err != nil {
+		return false
+	}
+	if parsed.Host == r.Host {
+		return true
+	}
+	for _, allowed := range strings.Split(os.Getenv("ALLOWED_ORIGINS"), ",") {
+		if origin == strings.TrimSpace(allowed) {
+			return true
 		}
-	} else if _, ok := s.key(r); !ok {
-		writeProblem(w, c, 401, "Unauthorized", "valid X-API-Key required")
-		return
+	}
+	return false
+}}
+
+func (s *Server) readSnapshot(fn func()) {
+	if s.ReadState != nil {
+		s.ReadState(fn)
+	} else {
+		fn()
+	}
+}
+func (s *Server) handleStreamWS(w http.ResponseWriter, r *http.Request) {
+	raw := r.URL.Query().Get("key")
+	if raw == "" {
+		raw = r.Header.Get("X-API-Key")
+	}
+	if raw == "" {
+		raw = strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
 	}
 	simID := r.URL.Query().Get("sim_id")
 	since, _ := strconv.ParseInt(r.URL.Query().Get("since"), 10, 64)
-	s.Sims.Mu.RLock()
-	_, ok := s.Sims.Sims[simID]
-	s.Sims.Mu.RUnlock()
+	read := func(after int64) ([]store.FeedEvent, bool) {
+		var events []store.FeedEvent
+		allowed := false
+		s.readSnapshot(func() {
+			key, ok := auth.Lookup(s.Store, raw)
+			if !ok || !auth.Allows(key, "read") {
+				return
+			}
+			s.Sims.Mu.RLock()
+			defer s.Sims.Mu.RUnlock()
+			sim := s.Sims.Sims[simID]
+			if sim == nil {
+				return
+			}
+			allowed = true
+			for _, event := range sim.Feed {
+				if event.Seq > after {
+					events = append(events, event)
+				}
+			}
+		})
+		return events, allowed
+	}
+	initial, ok := read(since)
 	if !ok {
-		writeProblem(w, c, 404, "Not Found", "simulation (sim_id required)")
+		writeProblem(w, cid(r), 401, "Unauthorized", "Valid read access and simulation required")
 		return
 	}
 	conn, err := wsUpgrader.Upgrade(w, r, nil)
@@ -44,49 +82,47 @@ func (s *Server) handleStreamWS(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer conn.Close()
-	_ = conn.SetReadDeadline(time.Now().Add(60 * time.Second))
-	last := since
-	// Snapshot first.
-	s.Sims.Mu.RLock()
-	var snap []store.FeedEvent
-	for _, e := range s.Sims.Sims[simID].Feed {
-		if e.Seq > since {
-			snap = append(snap, e)
+	conn.SetReadLimit(1024)
+	closed := make(chan struct{})
+	go func() {
+		defer close(closed)
+		for {
+			if _, _, err := conn.ReadMessage(); err != nil {
+				return
+			}
 		}
-	}
-	s.Sims.Mu.RUnlock()
-	for _, e := range snap {
-		if err := conn.WriteJSON(e); err != nil {
-			return
+	}()
+	send := func(events []store.FeedEvent) bool {
+		for _, event := range events {
+			conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
+			if conn.WriteJSON(event) != nil {
+				return false
+			}
+			since = event.Seq
 		}
-		last = e.Seq
+		return true
 	}
-	// Live tail with heartbeat; idle 30s then close (client reconnects).
-	tick := time.NewTicker(500 * time.Millisecond)
-	defer tick.Stop()
-	deadline := time.Now().Add(30 * time.Second)
-	for time.Now().Before(deadline) {
+	if !send(initial) {
+		return
+	}
+	ticker := time.NewTicker(500 * time.Millisecond)
+	defer ticker.Stop()
+	for {
 		select {
-		case <-tick.C:
-			s.Sims.Mu.RLock()
-			var fresh []store.FeedEvent
-			for _, e := range s.Sims.Sims[simID].Feed {
-				if e.Seq > last {
-					fresh = append(fresh, e)
-				}
+		case <-closed:
+			return
+		case <-r.Context().Done():
+			return
+		case <-ticker.C:
+			events, allowed := read(since)
+			if !allowed {
+				conn.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.ClosePolicyViolation, "Access revoked"), time.Now().Add(time.Second))
+				return
 			}
-			s.Sims.Mu.RUnlock()
-			for _, e := range fresh {
-				_ = conn.SetWriteDeadline(time.Now().Add(5 * time.Second))
-				if err := conn.WriteJSON(e); err != nil {
-					return
-				}
-				last = e.Seq
+			if !send(events) {
+				return
 			}
 		}
 	}
 }
-
-func authLookup(s *Server, raw string) (store.APIKey, bool) {
-	return auth.Lookup(s.Store, raw)
-}
+func authLookup(s *Server, raw string) (store.APIKey, bool) { return auth.Lookup(s.Store, raw) }

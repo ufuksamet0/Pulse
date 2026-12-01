@@ -1,37 +1,46 @@
-# Pulse — deterministic financial market simulation and research engine (no live money)
+# Pulse — tekrarlanabilir piyasa simülasyonu
 
-Integer ticks and lots, price-time matching, double-entry ledger, seeded replay with identical hashes, rule strategies that cannot see the future, backtests with explicit metrics, sequenced WS streaming. Go API + Next.js + Lightweight Charts.
+CSV veri girişi, integer tick/lot eşleştirme, defter/risk, backtest, checkpoint ve izinli WebSocket.
 
-![Terminal](docs/screenshots/p-terminal.png)
-![Portfolio](docs/screenshots/p-portfolio.png)
+Ürünleştirme uygulanıyor. Derleme, birim testi ve canlı kanıtlar ayrı izlenir; bu sürüm tüm kabul testleri tamamlanmış bir final release olarak etiketlenmedi.
 
-## Quick start (<3 min)
+## Bağımsız kurulum
 
-```bash
-cd services/api
-go build ./... && go test ./...
-ADDR=:8093 go run .
-# new terminal:
-KEY=$(curl -sf -X POST localhost:8093/keys -d '{"name":"demo"}' | python3 -c "import sys,json;print(json.load(sys.stdin)['api_key'])")
-BASE_URL=http://localhost:8093 ATLAS_KEY="$KEY" bash /Users/ufuksamet/Desktop/CV/07-Pulse/scripts/demo.sh  # DEMO_OK
-# web console:
-cd apps/web && NEXT_PUBLIC_API=http://localhost:8093 npx next start -p 3000
-# advanced (PG write-through):
-DATABASE_URL="postgresql://user:pass@host:5432/db?sslmode=disable" go run .
+macOS, Linux veya Windows üzerinde Python 3.12+ ve Linux container çalıştırabilen Docker Desktop/Engine + Compose gerekir. Bu klasör diğer dokuz proje olmadan kullanılabilir.
+
+```sh
+python3 scripts/product.py up --build -d
 ```
 
-Demo: dataset → sim + risk → makers + taker → ledger/portfolio → replay determinism → cancel → strategies → backtest + metrics → checkpoint → stream.
-Evidence: `docs/evidence/phase6-demo.log`, `bench-pulse.json`, `pulse-backup.tgz`; screenshots `docs/screenshots/p-*.png`.
+Windows PowerShell'de aynı komutu `python` ile çalıştırın. Arayüz: http://localhost:3007. İlk açılışta **Create owner access**, ardından anahtarı **Copy access key for recovery** ile güvenli biçimde saklayın. Anahtar tarayıcı sekmesi oturumunda tutulur.
 
-## Roles
+Sağlayıcı için `AI_PROVIDER_FILE` ortam değişkenini özel dosyanıza ayarlayın. CV paketi içinde üst klasördeki AIprovider.md otomatik okunur. Dosya biçimi `baseurl=...`, `api=...`, `model id=...`; alternatif olarak AI_BASE_URL, AI_API_KEY, AI_MODEL ortam değişkenlerini kullanın. Kimlik bilgilerini repoya eklemeyin. Web'de sağlayıcı yapılandırması yetkili ve gerekli bağlamın dışarı gönderilmesini belirler. Normal testler sağlayıcıya çağrı yapmaz.
 
-owner/admin: manage; member: write; viewer: read. First POST /keys bootstraps owner (reveal-once, hashed); DELETE revokes (last-key 409).
+Demo için açıkça `AI_MODE=demo` kullanın. OmniStudio medya demosu ayrıca `MEDIA_BACKEND=demo` ister. Ürün profili model hatasında sentetik başarıya dönmez. `.env.example` port ve yerel model ayarlarını açıklar. Python sağlayıcı istemcilerinde `AI_DAILY_REQUEST_LIMIT` varsayılanı 1000 dış istek/UTC gündür; 0 dış çağrıyı kapatır.
 
-## Profiles
+## İşletim ve yedek
 
-- Minimal: in-memory store (restart loses state — labeled).
-- Advanced: PG write-through + load (`DATABASE_URL`); COPY-based backup verified against scratch DB.
+```sh
+python3 scripts/product.py ps
+python3 scripts/product.py logs --tail 100
+python3 scripts/product.py backup ../07-Pulse-backup.tar.gz
+python3 scripts/product.py restore ../07-Pulse-backup.tar.gz --target ../07-Pulse-restored
+python3 scripts/product.py stop
+python3 scripts/product.py start
+```
 
-## Honest limits
+Yedek komutu tutarlılık için bu ürünün servislerini durdurur, /data ve /work volume içeriğini alır ve önceden çalışan servisleri yeniden başlatır. Model cache'i hariçtir. Kurulum şifreleme/imza anahtarları yedeğe dahildir; arşivi özel saklayın. Restore yalnız boş ayrı dizine çıkarır ve SHA-256 kontrol eder; çalışan volume'u otomatik değiştirmez. `down -v` veriyi siler; rutin durdurmada kullanmayın.
 
-Synthetic fills and transient tick liquidity — not a live market; no Rust engine, Timescale, NATS, live feeds; single process; no demo video (script + log instead).
+## Mimari
+
+Go API + atomik state, deterministik eşleştirme motoru, Next.js. Canlı para/broker bağlantısı kapsamda değildir. Her kurulum tek API replika kullanır. Veritabanı, anahtarlar, model ayarları ve volume'lar diğer projelerden bağımsızdır. API ve web host portları varsayılan olarak loopback'e bağlanır.
+
+## Portföy senaryosu
+
+Simulation setup → Terminal karşıt emirleri → Portfolio/Ledger → aynı seed ile backtest karşılaştırması.
+
+## Doğrulama ve açık sınırlar
+
+Tam terminal/checkpoint/reconnect tarayıcı senaryosu ve platform matrisi doğrulaması sürüyor. macOS üzerinde yerel kontroller yürütülüyor. Linux/macOS/Windows için eklenen CI iş akışları henüz uzakta çalıştırılmadı; tüm host platformları doğrulanmış sayılmaz. Güncel kanıtlar `docs/evidence/` altında, açık madde envanteri `docs/PRODUCTIZATION_AUDIT.md` dosyasındadır.
+
+Eski faz belgeleri [LEGACY_README](docs/LEGACY_README.md) altında tarihsel kayıt olarak korunur; eski demo/üçüncü taraf entegrasyon iddiaları yeni profilin kanıtı değildir.
