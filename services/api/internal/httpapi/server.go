@@ -28,8 +28,9 @@ type Server struct {
 	Idem  map[string]string // simID\x00key -> order ID
 	Locks map[string]*sync.Mutex
 
-	rlMu sync.Mutex
-	rlBk map[string]*bucket
+	ReadState func(func())
+	rlMu      sync.Mutex
+	rlBk      map[string]*bucket
 }
 
 type bucket struct {
@@ -132,6 +133,7 @@ func (s *Server) Routes() http.Handler {
 	r.Get("/stream", s.handleStreamWS)
 	r.Get("/ledger", s.require(s.handleLedger, "read"))
 	r.Get("/portfolio", s.require(s.handlePortfolio, "read"))
+	r.Post("/research/assist", s.require(s.handleResearchAssist, "write"))
 	return r
 }
 

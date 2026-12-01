@@ -91,3 +91,7 @@ Phase 1: scaffold (Go module, chi, config, keys+roles, memory store + PG, pytest
 - Docs completed: API/DATA_MODEL/DESIGN_SYSTEM/SRS/TEST_PLAN/RUNBOOK/THREAT_MODEL/BENCHMARKS/DEMO_SCRIPT/INTERVIEW/RELEASE_v0.6.0/RTM; README with screenshots.
 - 25 tests green (incl. 30-seed property suites) + PG restart test; tsc clean; next build ok; 6 screenshots; a11y 0 issues (vendor table documented).
 - Release: commit + tag v0.6.0.
+
+## AI + Motion pass (2026-12-01)
+- AI provider: CV/AIprovider.md via scripts/ai_env.sh (AI_BASE_URL/AI_API_KEY/AI_MODEL, secret never in code). Live provider: Muse Spark 1.2 Contributor at https://api.meta.ai/v1; stub fallback labeled.
+- MotionUI: 120-200ms ease-out utilities + prefers-reduced-motion support (web _product/product.css or native Motion.swift for 09-Aura).
