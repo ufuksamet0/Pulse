@@ -13,7 +13,7 @@ go build ./... && go test ./...
 ADDR=:8093 go run .
 # new terminal:
 KEY=$(curl -sf -X POST localhost:8093/keys -d '{"name":"demo"}' | python3 -c "import sys,json;print(json.load(sys.stdin)['api_key'])")
-BASE_URL=http://localhost:8093 ATLAS_KEY="$KEY" bash /Users/ufuksamet/Desktop/CV/07-Pulse/scripts/demo.sh  # DEMO_OK
+BASE_URL=http://localhost:8093 ATLAS_KEY="$KEY" bash 07-Pulse/scripts/demo.sh  # DEMO_OK
 # web console:
 cd apps/web && NEXT_PUBLIC_API=http://localhost:8093 npx next start -p 3000
 # advanced (PG write-through):
